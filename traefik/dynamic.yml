@@ -1,0 +1,6 @@
+http:
+  middlewares:
+    strip-internal:
+      stripPrefixRegex:
+        regex:
+          - "^/internal/[^/]+"

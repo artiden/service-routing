@@ -1,0 +1,37 @@
+services:
+  traefik:
+    image: traefik:v3.0
+    command:
+      - "--providers.docker=true"
+      - "--providers.file.filename=/etc/traefik/dynamic.yml"
+      - "--entrypoints.web.address=:80"
+      - "--log.level=INFO"
+    ports:
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+
+  service-a:
+    build: ./http-service
+    container_name: service-a
+    environment:
+      SERVICE_NAME: service-a
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.service-a.entrypoints=web"
+      - "traefik.http.routers.service-a.rule=PathPrefix(`/internal/service-a`)"
+      - "traefik.http.routers.service-a.middlewares=strip-internal@file"
+      - "traefik.http.services.service-a.loadbalancer.server.port=3000"
+
+  service-b:
+    build: ./http-service
+    container_name: service-b
+    environment:
+      SERVICE_NAME: service-b
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.service-b.entrypoints=web"
+      - "traefik.http.routers.service-b.rule=PathPrefix(`/internal/service-b`)"
+      - "traefik.http.routers.service-b.middlewares=strip-internal@file"
+      - "traefik.http.services.service-b.loadbalancer.server.port=3000"
